@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/signs/
     - assets/sign_map.json
+    - assets/avatar_viewer.html
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

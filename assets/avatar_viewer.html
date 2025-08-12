@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avatar Viewer</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .avatar-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        .avatar-placeholder {
+            width: 200px;
+            height: 200px;
+            background: linear-gradient(45deg, #f0f0f0, #e0e0e0);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: #666;
+            border: 4px solid #ddd;
+        }
+        
+        .sign-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .status-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="avatar-container">
+        <div id="avatar" class="avatar-placeholder">👤</div>
+        <div id="signText" class="sign-text">Ready</div>
+        <div id="statusText" class="status-text">Waiting for sign input...</div>
+        <div class="controls">
+            <button class="btn" onclick="playDemo()">Demo</button>
+            <button class="btn" onclick="resetAvatar()">Reset</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSign = '';
+        let isAnimating = false;
+        
+        // Function to update the avatar display
+        function updateAvatar(signText, statusText = '') {
+            const avatar = document.getElementById('avatar');
+            const signElement = document.getElementById('signText');
+            const statusElement = document.getElementById('statusText');
+            
+            currentSign = signText;
+            signElement.textContent = signText;
+            statusElement.textContent = statusText || `Displaying: ${signText}`;
+            
+            // Add animation class
+            avatar.classList.add('animation');
+            
+            // Remove animation after 3 seconds
+            setTimeout(() => {
+                avatar.classList.remove('animation');
+            }, 3000);
+        }
+        
+        // Function to play demo animation
+        function playDemo() {
+            const demoSigns = ['Hello', 'Thank You', 'Goodbye', 'Please', 'Sorry'];
+            let index = 0;
+            
+            isAnimating = true;
+            
+            function playNext() {
+                if (index < demoSigns.length && isAnimating) {
+                    updateAvatar(demoSigns[index], 'Playing demo...');
+                    index++;
+                    setTimeout(playNext, 2000);
+                } else {
+                    isAnimating = false;
+                    updateAvatar('Ready', 'Demo completed');
+                }
+            }
+            
+            playNext();
+        }
+        
+        // Function to reset avatar
+        function resetAvatar() {
+            isAnimating = false;
+            updateAvatar('Ready', 'Avatar reset');
+        }
+        
+        // Function to handle external calls (for Flutter integration)
+        function playSign(signKey) {
+            if (signKey && signKey.trim() !== '') {
+                updateAvatar(signKey, 'Playing sign animation...');
+            }
+        }
+        
+        // Listen for messages from Flutter WebView
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'playSign') {
+                playSign(event.data.signKey);
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Avatar viewer loaded and ready');
+        });
+    </script>
+</body>
+</html> 
