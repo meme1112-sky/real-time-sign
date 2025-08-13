@@ -46,6 +46,11 @@ dependencies:
   flutter_gl: ^0.0.2
   vector_math: ^2.1.4
   flutter_animate: ^4.5.0
+  # WebGL and Three.js support
+  model_viewer_plus: ^1.7.0
+  # 3D Avatar Controller
+  flutter_3d_controller: ^1.0.0
+
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +79,7 @@ flutter:
     - assets/signs/
     - assets/sign_map.json
     - assets/avatar_viewer.html
+    - assets/3d_models/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

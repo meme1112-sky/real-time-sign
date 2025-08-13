@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../services/simulated_stt_service.dart';
 import '../services/tts_service.dart';
 import '../services/sign_mapping.dart';
-import '../widgets/professional_3d_avatar.dart';
+import '../widgets/advanced_3d_avatar.dart';
 
 class DemoHomeScreen extends StatefulWidget {
-  const DemoHomeScreen({super.key});
+  const DemoHomeScreen({super.key, this.forceUpdate = true});
+  
+  final bool forceUpdate;
 
   @override
   State<DemoHomeScreen> createState() => _DemoHomeScreenState();
@@ -31,6 +33,8 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
   @override
   void initState() {
     super.initState();
+    
+    print('🎯 DEMO HOME SCREEN IS RUNNING! Using Advanced3DAvatar!');
     
     // Initialize microphone animation
     _micController = AnimationController(
@@ -274,29 +278,7 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
     _sttService.simulatePhrase(randomPhrase);
   }
 
-  Widget _buildUKFlag() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.blue.shade700,
-        border: Border.all(color: Colors.white, width: 1),
-      ),
-      child: CustomPaint(
-        painter: UKFlagPainter(),
-      ),
-    );
-  }
 
-  Widget _buildSaudiFlag() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.green.shade600,
-        border: Border.all(color: Colors.white, width: 1),
-      ),
-      child: CustomPaint(
-        painter: SaudiFlagPainter(),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -364,56 +346,40 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
                             ),
                           ),
                         ),
-                        // Language toggle with flag
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.9),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
-                                blurRadius: 5,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: IconButton(
-                            icon: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Flag icon
-                                Container(
-                                  width: 24,
-                                  height: 18,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(2),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.2),
-                                        blurRadius: 2,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(2),
-                                    child: _currentLanguage == 'en'
-                                        ? _buildUKFlag()
-                                        : _buildSaudiFlag(),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.swap_horiz,
-                                  size: 16,
-                                  color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
-                                ),
-                              ],
-                            ),
-                            onPressed: _switchLanguage,
-                            tooltip: _currentLanguage == 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية',
-                          ),
-                        ),
+                                                 // Language toggle (simple)
+                         Container(
+                           decoration: BoxDecoration(
+                             color: Colors.white.withOpacity(0.9),
+                             borderRadius: BorderRadius.circular(20),
+                             boxShadow: [
+                               BoxShadow(
+                                 color: Colors.black.withOpacity(0.1),
+                                 blurRadius: 5,
+                                 offset: const Offset(0, 2),
+                               ),
+                             ],
+                           ),
+                           child: IconButton(
+                             icon: Row(
+                               mainAxisSize: MainAxisSize.min,
+                               children: [
+                                 Icon(
+                                   _currentLanguage == 'en' ? Icons.language : Icons.translate,
+                                   size: 20,
+                                   color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
+                                 ),
+                                 const SizedBox(width: 6),
+                                 Icon(
+                                   Icons.swap_horiz,
+                                   size: 16,
+                                   color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
+                                 ),
+                               ],
+                             ),
+                             onPressed: _switchLanguage,
+                             tooltip: _currentLanguage == 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية',
+                           ),
+                         ),
                         // Clear button
                         IconButton(
                           icon: const Icon(Icons.clear_all),
@@ -610,34 +576,35 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
                       // Right side - Avatar and Text Display
                       Expanded(
                         flex: 2,
-                        child: Column(
-                          children: [
-                            // Avatar widget
-                            Professional3DAvatar(
-                              signText: _currentSign.isNotEmpty ? _currentSign : null,
-                              language: _currentLanguage,
-                              isAnimating: _isListening || _currentSign.isNotEmpty,
-                              isListening: _isListening,
-                            ),
-                            
-                            const SizedBox(height: 16),
-                            
-                            // Text display
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.9),
-                                borderRadius: BorderRadius.circular(15),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
-                                    blurRadius: 5,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              // Avatar widget
+                              Advanced3DAvatar(
+                                signText: _currentSign.isNotEmpty ? _currentSign : null,
+                                language: _currentLanguage,
+                                isAnimating: _isListening || _currentSign.isNotEmpty,
+                                isListening: _isListening,
                               ),
-                              child: Column(
+                              
+                              const SizedBox(height: 16),
+                              
+                              // Text display
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.9),
+                                  borderRadius: BorderRadius.circular(15),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.1),
+                                      blurRadius: 5,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
@@ -767,105 +734,4 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
   }
 }
 
-// Flag painter classes
-class UKFlagPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // UK flag simplified design
-    final paint = Paint()
-      ..style = PaintingStyle.fill
-      ..color = Colors.white;
-    
-    // White background
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
-    
-    // Red cross
-    paint.color = Colors.red.shade700;
-    final crossWidth = size.width * 0.15;
-    
-    // Vertical line
-    canvas.drawRect(
-      Rect.fromLTWH(
-        (size.width - crossWidth) / 2,
-        0,
-        crossWidth,
-        size.height,
-      ),
-      paint,
-    );
-    
-    // Horizontal line
-    canvas.drawRect(
-      Rect.fromLTWH(
-        0,
-        (size.height - crossWidth) / 2,
-        size.width,
-        crossWidth,
-      ),
-      paint,
-    );
-    
-    // Blue background for diagonal crosses
-    paint.color = Colors.blue.shade800;
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
-    
-    // Red diagonal crosses
-    paint.color = Colors.red.shade700;
-    final diagonalWidth = crossWidth * 0.8;
-    
-    // Diagonal lines
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(diagonalWidth, diagonalWidth)
-      ..moveTo(size.width, 0)
-      ..lineTo(size.width - diagonalWidth, diagonalWidth)
-      ..moveTo(0, size.height)
-      ..lineTo(diagonalWidth, size.height - diagonalWidth)
-      ..moveTo(size.width, size.height)
-      ..lineTo(size.width - diagonalWidth, size.height - diagonalWidth);
-    
-    final pathPaint = Paint()
-      ..strokeWidth = crossWidth
-      ..style = PaintingStyle.stroke
-      ..color = Colors.red.shade700;
-    canvas.drawPath(path, pathPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class SaudiFlagPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Saudi flag simplified design
-    final paint = Paint()
-      ..style = PaintingStyle.fill
-      ..color = Colors.green.shade600;
-    
-    // Green background
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
-    
-    // White text (simplified as rectangle)
-    paint.color = Colors.white;
-    final textWidth = size.width * 0.6;
-    final textHeight = size.height * 0.3;
-    
-    // Sword design (simplified)
-    paint.color = Colors.white;
-    final swordWidth = size.width * 0.4;
-    final swordHeight = size.height * 0.15;
-    
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: Offset(size.width / 2, size.height / 2),
-        width: swordWidth,
-        height: swordHeight,
-      ),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-} 
+ 
