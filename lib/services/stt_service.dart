@@ -9,6 +9,13 @@ class STTService {
   final SpeechToText _speechToText = SpeechToText();
   bool _isInitialized = false;
   bool _isListening = false;
+  String _currentLanguage = 'en'; // Default language
+
+  // Supported languages with their locale IDs
+  static const Map<String, String> supportedLanguages = {
+    'en': 'en_US',
+    'ar': 'ar_SA', // Arabic (Saudi Arabia)
+  };
 
   /// Initialize speech recognition
   Future<bool> initialize() async {
@@ -26,6 +33,8 @@ class STTService {
       
       if (_isInitialized) {
         print('STT Service initialized successfully');
+        // Set initial language
+        await setLanguage(_currentLanguage);
       } else {
         print('STT Service failed to initialize');
       }
@@ -36,6 +45,41 @@ class STTService {
       return false;
     }
   }
+
+  /// Set the language for speech recognition
+  Future<bool> setLanguage(String languageCode) async {
+    if (!supportedLanguages.containsKey(languageCode)) {
+      print('STT Service: Unsupported language: $languageCode');
+      return false;
+    }
+
+    try {
+      _currentLanguage = languageCode;
+      final localeId = supportedLanguages[languageCode]!;
+      
+      // Check if the language is available on the device
+      final availableLocales = await _speechToText.locales();
+      final isAvailable = availableLocales.any((locale) => locale.localeId == localeId);
+      
+      if (!isAvailable) {
+        print('STT Service: Language $localeId not available on device, using default');
+        // Fallback to default language if the requested language is not available
+        _currentLanguage = 'en';
+      }
+      
+      print('STT Service: Language set to $_currentLanguage (${supportedLanguages[_currentLanguage]})');
+      return true;
+    } catch (e) {
+      print('STT Service set language error: $e');
+      return false;
+    }
+  }
+
+  /// Get current language
+  String get currentLanguage => _currentLanguage;
+
+  /// Get supported languages
+  Map<String, String> get supportedLanguagesList => Map.from(supportedLanguages);
 
   /// Start listening for speech input
   Future<bool> startListening({
@@ -57,25 +101,27 @@ class STTService {
     }
 
     try {
+      final localeId = supportedLanguages[_currentLanguage]!;
+      
       await _speechToText.listen(
         onResult: (SpeechRecognitionResult result) {
           if (result.finalResult) {
-            print('STT Final result: ${result.recognizedWords}');
+            print('STT Final result (${_currentLanguage}): ${result.recognizedWords}');
             onFinalResult(result.recognizedWords);
           } else {
-            print('STT Partial result: ${result.recognizedWords}');
+            print('STT Partial result (${_currentLanguage}): ${result.recognizedWords}');
             onPartialResult(result.recognizedWords);
           }
         },
         listenFor: const Duration(seconds: 30),
         pauseFor: const Duration(seconds: 3),
-        localeId: 'en_US',
+        localeId: localeId,
       );
       
       _isListening = true;
 
       if (_isListening) {
-        print('STT Service started listening');
+        print('STT Service started listening in $_currentLanguage');
       } else {
         onError('Failed to start listening');
       }

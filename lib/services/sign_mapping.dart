@@ -30,7 +30,7 @@ class SignMappingService {
       return FALLBACK_FINGERSPELL;
     }
     
-    final normalizedText = _normalizeText(text);
+    final normalizedText = _normalizeText(text, language);
     
     // First try exact match
     if (_signMap!.containsKey(normalizedText)) {
@@ -63,18 +63,78 @@ class SignMappingService {
       }
     }
     
+    // Try reverse mapping (find English key for Arabic text)
+    if (language == 'ar') {
+      final englishKey = _findEnglishKeyForArabicText(text);
+      if (englishKey != null) {
+        final signData = _signMap![englishKey];
+        if (signData is Map<String, dynamic> && signData.containsKey('asset')) {
+          print('SignMappingService: Arabic reverse match found for "$text" -> "$englishKey"');
+          return '$ASSET_PATH${signData['asset']}';
+        }
+      }
+    }
+    
     print('SignMappingService: No match found for "$text"');
     return FALLBACK_FINGERSPELL;
   }
   
+  /// Find English key for Arabic text input
+  static String? _findEnglishKeyForArabicText(String arabicText) {
+    if (_signMap == null) return null;
+    
+    final normalizedArabic = _normalizeText(arabicText, 'ar');
+    
+    for (String key in _signMap!.keys) {
+      final signData = _signMap![key];
+      if (signData is Map<String, dynamic> && 
+          signData.containsKey('ar')) {
+        final arabicValue = signData['ar'] as String;
+        if (_normalizeText(arabicValue, 'ar') == normalizedArabic) {
+          return key;
+        }
+      }
+    }
+    return null;
+  }
+  
+  /// Normalize text for better matching
+  static String _normalizeText(String text, String language) {
+    String normalized = text.trim().toLowerCase();
+    
+    if (language == 'ar') {
+      // Arabic text normalization
+      // Remove diacritics and normalize Arabic characters
+      normalized = normalized
+          .replaceAll(RegExp(r'[\u064B-\u065F]'), '') // Remove Arabic diacritics
+          .replaceAll(RegExp(r'[\u0660-\u0669]'), '') // Remove Arabic numerals
+          .trim();
+    } else {
+      // English text normalization
+      normalized = normalized
+          .replaceAll(RegExp(r'[^\w\s]'), '') // Remove punctuation
+          .trim();
+    }
+    
+    return normalized;
+  }
+  
   /// Get sign data for a specific text (including translations)
-  static Map<String, dynamic>? getSignData(String text) {
+  static Map<String, dynamic>? getSignData(String text, {String language = 'en'}) {
     if (!_isInitialized || _signMap == null) return null;
     
-    final normalizedText = _normalizeText(text);
+    final normalizedText = _normalizeText(text, language);
     
     if (_signMap!.containsKey(normalizedText)) {
       return _signMap![normalizedText] as Map<String, dynamic>;
+    }
+    
+    // Try reverse mapping for Arabic
+    if (language == 'ar') {
+      final englishKey = _findEnglishKeyForArabicText(text);
+      if (englishKey != null) {
+        return _signMap![englishKey] as Map<String, dynamic>;
+      }
     }
     
     return null;
@@ -118,12 +178,12 @@ class SignMappingService {
   static List<Map<String, dynamic>> searchSigns(String query) {
     if (!_isInitialized || _signMap == null) return [];
     
-    final normalizedQuery = _normalizeText(query);
+    final normalizedQuery = _normalizeText(query, 'en'); // Assuming query is in English
     final List<Map<String, dynamic>> results = [];
     
     _signMap!.forEach((key, value) {
       if (value is Map<String, dynamic>) {
-        final enText = _normalizeText(value['en'] ?? '');
+        final enText = _normalizeText(value['en'] ?? '', 'en');
         final arText = value['ar'] ?? '';
         
         if (enText.contains(normalizedQuery) || 
@@ -157,10 +217,7 @@ class SignMappingService {
     return null;
   }
   
-  /// Normalize text for matching (lowercase, trim, remove punctuation)
-  static String _normalizeText(String text) {
-    return text.toLowerCase().trim().replaceAll(RegExp(r'[^\w\s]'), '');
-  }
+
   
   /// Get fallback asset path
   static String get fallbackAsset => '$ASSET_PATH${FALLBACK_FINGERSPELL}';

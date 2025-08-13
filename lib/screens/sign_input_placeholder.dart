@@ -134,10 +134,52 @@ class _SignInputPlaceholderState extends State<SignInputPlaceholder>
     }
   }
 
-  void _toggleLanguage() {
-    setState(() {
-      _currentLanguage = _currentLanguage == 'en' ? 'ar' : 'en';
-    });
+  Future<void> _toggleLanguage() async {
+    final newLanguage = _currentLanguage == 'en' ? 'ar' : 'en';
+    
+    try {
+      // Switch language in TTS service
+      final success = await _ttsService.setLanguage(newLanguage);
+      
+      if (success) {
+        setState(() {
+          _currentLanguage = newLanguage;
+        });
+        
+        // Clear last spoken phrase when switching languages
+        _lastSpokenPhrase = '';
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Language switched to ${newLanguage == 'en' ? 'English' : 'العربية'}',
+              textAlign: TextAlign.center,
+            ),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Failed to switch language. Please try again.',
+              textAlign: TextAlign.center,
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error switching language: $e',
+            textAlign: TextAlign.center,
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   void _changeCategory(String category) {

@@ -8,23 +8,35 @@ class TTSService {
   final FlutterTts _flutterTts = FlutterTts();
   bool _isInitialized = false;
   bool _isSpeaking = false;
+  String _currentLanguage = 'en'; // Default language
+
+  // Supported languages with their locale IDs
+  static const Map<String, String> supportedLanguages = {
+    'en': 'en-US',
+    'ar': 'ar-SA', // Arabic (Saudi Arabia)
+  };
+
+  // Language-specific settings
+  static const Map<String, Map<String, dynamic>> languageSettings = {
+    'en': {
+      'speechRate': 0.5,
+      'pitch': 1.0,
+      'volume': 1.0,
+    },
+    'ar': {
+      'speechRate': 0.4, // Slightly slower for Arabic
+      'pitch': 1.0,
+      'volume': 1.0,
+    },
+  };
 
   /// Initialize text-to-speech service
   Future<bool> initialize() async {
     if (_isInitialized) return true;
     
     try {
-      // Set language to English
-      await _flutterTts.setLanguage('en-US');
-      
-      // Set speech rate (0.1 to 1.0)
-      await _flutterTts.setSpeechRate(0.5);
-      
-      // Set pitch (0.5 to 2.0)
-      await _flutterTts.setPitch(1.0);
-      
-      // Set volume (0.0 to 1.0)
-      await _flutterTts.setVolume(1.0);
+      // Set initial language
+      await setLanguage(_currentLanguage);
       
       // Set completion and error handlers
       _flutterTts.setCompletionHandler(() {
@@ -46,6 +58,73 @@ class TTSService {
       return false;
     }
   }
+
+  /// Set the language for text-to-speech
+  Future<bool> setLanguage(String languageCode) async {
+    if (!supportedLanguages.containsKey(languageCode)) {
+      print('TTS Service: Unsupported language: $languageCode');
+      return false;
+    }
+
+    try {
+      _currentLanguage = languageCode;
+      final localeId = supportedLanguages[languageCode]!;
+      
+      // Set language
+      await _flutterTts.setLanguage(localeId);
+      
+      // Apply language-specific settings
+      final settings = languageSettings[languageCode]!;
+      await _flutterTts.setSpeechRate(settings['speechRate']);
+      await _flutterTts.setPitch(settings['pitch']);
+      await _flutterTts.setVolume(settings['volume']);
+      
+      // Try to set a voice for the language
+      await _setVoiceForLanguage(localeId);
+      
+      print('TTS Service: Language set to $_currentLanguage ($localeId)');
+      return true;
+    } catch (e) {
+      print('TTS Service set language error: $e');
+      return false;
+    }
+  }
+
+  /// Set appropriate voice for the selected language
+  Future<void> _setVoiceForLanguage(String localeId) async {
+    try {
+      final voices = await _flutterTts.getVoices;
+      if (voices != null) {
+        // Find a voice that matches the language
+        for (var voice in voices) {
+          if (voice['locale'] == localeId) {
+            await _flutterTts.setVoice(voice);
+            print('TTS Service: Voice set for $localeId');
+            return;
+          }
+        }
+        // If no exact match, try to find a voice with similar language code
+        final languageCode = localeId.split('-')[0];
+        for (var voice in voices) {
+          if (voice['locale'] != null && 
+              voice['locale'].toString().startsWith(languageCode)) {
+            await _flutterTts.setVoice(voice);
+            print('TTS Service: Similar voice set for $localeId');
+            return;
+          }
+        }
+      }
+      print('TTS Service: No specific voice found for $localeId, using default');
+    } catch (e) {
+      print('TTS Service set voice error: $e');
+    }
+  }
+
+  /// Get current language
+  String get currentLanguage => _currentLanguage;
+
+  /// Get supported languages
+  Map<String, String> get supportedLanguagesList => Map.from(supportedLanguages);
 
   /// Speak the given text
   Future<bool> speak(String text) async {
@@ -69,7 +148,7 @@ class TTSService {
 
     try {
       _isSpeaking = true;
-      print('TTS Service speaking: "$text"');
+      print('TTS Service speaking in $_currentLanguage: "$text"');
       
       final result = await _flutterTts.speak(text);
       

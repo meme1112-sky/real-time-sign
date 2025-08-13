@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/stt_service.dart';
+import '../services/tts_service.dart';
 import '../services/sign_mapping.dart';
 import '../widgets/avatar_widget.dart';
 
@@ -12,6 +13,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final STTService _sttService = STTService();
+  final TTSService _ttsService = TTSService();
   
   bool _isListening = false;
   String _selectedMode = '3D Avatar';
@@ -43,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _initializeServices() async {
     try {
       setState(() {
-        _statusText = 'Initializing services...';
+        _statusText = _currentLanguage == 'en' ? 'Initializing services...' : 'جاري تهيئة الخدمات...';
         _hasError = false;
       });
       
@@ -59,10 +61,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         throw Exception('Failed to initialize sign mapping');
       }
       
+      // Initialize TTS service
+      final ttsInitialized = await _ttsService.initialize();
+      if (!ttsInitialized) {
+        throw Exception('Failed to initialize text-to-speech');
+      }
+      
       if (mounted) {
         setState(() {
           _isInitialized = true;
-          _statusText = 'Ready for voice input...';
+          _statusText = _currentLanguage == 'en' ? 'Ready for voice input...' : 'جاهز لإدخال الصوت...';
         });
       }
     } catch (e) {
@@ -118,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     try {
       setState(() {
         _isListening = true;
-        _statusText = 'Listening... Speak now';
+        _statusText = _currentLanguage == 'en' ? 'Listening... Speak now' : 'أستمع... تحدث الآن';
         _errorText = '';
       });
       
@@ -180,7 +188,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) {
         setState(() {
           _isListening = false;
-          _statusText = 'Stopped listening';
+          _statusText = _currentLanguage == 'en' ? 'Stopped listening' : 'توقف الاستماع';
         });
         _pulseController.stop();
         _pulseController.reset();
@@ -202,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     try {
       if (text.isNotEmpty) {
         final signAsset = SignMappingService.mapTextToSignAsset(text, language: _currentLanguage);
-        final signData = SignMappingService.getSignData(text);
+        final signData = SignMappingService.getSignData(text, language: _currentLanguage);
         
         if (mounted) {
           setState(() {
@@ -211,10 +219,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               _statusText = 'Playing sign: ${signData[_currentLanguage == 'en' ? 'en' : 'ar']}';
             }
           });
+          
+          // Speak the recognized text using TTS
+          _speakRecognizedText(text, signData);
         }
       }
     } catch (e) {
       print('Error processing recognized text: $e');
+    }
+  }
+
+  /// Speak the recognized text using TTS
+  Future<void> _speakRecognizedText(String text, Map<String, dynamic>? signData) async {
+    try {
+      if (signData != null && signData.containsKey(_currentLanguage)) {
+        // Speak the text in the current language
+        final textToSpeak = signData[_currentLanguage] as String;
+        await _ttsService.speak(textToSpeak);
+        print('TTS speaking: $textToSpeak in $_currentLanguage');
+      } else {
+        // Fallback: speak the original recognized text
+        await _ttsService.speak(text);
+        print('TTS speaking fallback: $text in $_currentLanguage');
+      }
+    } catch (e) {
+      print('Error speaking text: $e');
     }
   }
 
@@ -233,7 +262,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       _finalText = '';
       _errorText = '';
       _currentSign = '';
-      _statusText = _isInitialized ? 'Ready for voice input...' : 'Initializing...';
+      _statusText = _isInitialized 
+          ? (_currentLanguage == 'en' ? 'Ready for voice input...' : 'جاهز لإدخال الصوت...')
+          : (_currentLanguage == 'en' ? 'Initializing...' : 'جاري التهيئة...');
     });
   }
 
@@ -248,7 +279,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
           title: Text(
-            'MVP Sign Language App',
+            _currentLanguage == 'en' ? 'MVP Sign Language App' : 'تطبيق لغة الإشارة',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -258,13 +289,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           actions: [
             IconButton(
               icon: const Icon(Icons.language),
-              onPressed: _toggleLanguage,
-              tooltip: 'Toggle Language',
+              onPressed: _showLanguageSelector,
+              tooltip: _currentLanguage == 'en' ? 'Select Language' : 'اختر اللغة',
             ),
             IconButton(
               icon: const Icon(Icons.clear_all),
               onPressed: _clearText,
-              tooltip: 'Clear Text',
+              tooltip: _currentLanguage == 'en' ? 'Clear Text' : 'مسح النص',
             ),
           ],
         ),
@@ -395,17 +426,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _currentLanguage == 'en' ? 'English' : 'العربية',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    GestureDetector(
+                      onTap: _showLanguageSelector,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _currentLanguage == 'en' ? 'English' : 'العربية',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -424,17 +470,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _selectedMode,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    GestureDetector(
+                      onTap: _showModeSelector,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _selectedMode,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -446,6 +507,165 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         ],
       ),
     );
+  }
+
+  /// Show language selection dialog
+  void _showLanguageSelector() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Select Language',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Text('🇺🇸', style: TextStyle(fontSize: 24)),
+                title: const Text('English'),
+                subtitle: const Text('English'),
+                selected: _currentLanguage == 'en',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _switchLanguage('en');
+                },
+              ),
+              ListTile(
+                leading: Text('🇸🇦', style: TextStyle(fontSize: 24)),
+                title: const Text('العربية'),
+                subtitle: const Text('Arabic'),
+                selected: _currentLanguage == 'ar',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _switchLanguage('ar');
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Show mode selection dialog
+  void _showModeSelector() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Select Display Mode',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.gif),
+                title: const Text('GIF Mode'),
+                subtitle: const Text('Show sign language GIFs'),
+                selected: _selectedMode == 'GIF Mode',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  setState(() {
+                    _selectedMode = 'GIF Mode';
+                  });
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: const Text('3D Avatar'),
+                subtitle: const Text('Show 3D avatar animations'),
+                selected: _selectedMode == '3D Avatar',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  setState(() {
+                    _selectedMode = '3D Avatar';
+                  });
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Switch language for both STT and TTS services
+  Future<void> _switchLanguage(String newLanguage) async {
+    if (_currentLanguage == newLanguage) return;
+    
+    try {
+      setState(() {
+        _statusText = 'Switching language to ${newLanguage == 'en' ? 'English' : 'العربية'}...';
+      });
+      
+      // Stop listening if currently listening
+      if (_isListening) {
+        await _sttService.stopListening();
+        setState(() {
+          _isListening = false;
+        });
+      }
+      
+      // Switch language in STT service
+      final sttSuccess = await _sttService.setLanguage(newLanguage);
+      
+      // Switch language in TTS service
+      final ttsSuccess = await _ttsService.setLanguage(newLanguage);
+      
+      if (sttSuccess && ttsSuccess) {
+        setState(() {
+          _currentLanguage = newLanguage;
+          _statusText = 'Language switched to ${newLanguage == 'en' ? 'English' : 'العربية'}. Ready for voice input...';
+        });
+        
+        // Clear previous results
+        _partialText = '';
+        _finalText = '';
+        _currentSign = '';
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Language switched to ${newLanguage == 'en' ? 'English' : 'العربية'}',
+              textAlign: TextAlign.center,
+            ),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
+        );
+      } else {
+        setState(() {
+          _statusText = 'Failed to switch language. Please try again.';
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Failed to switch language. Please try again.',
+              textAlign: TextAlign.center,
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() {
+        _statusText = 'Error switching language: $e';
+      });
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error switching language: $e',
+            textAlign: TextAlign.center,
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Widget _buildMainDisplayArea() {
@@ -660,14 +880,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            _isInitialized ? 'No speech input yet' : 'Initializing...',
+                            _isInitialized 
+                                ? (_currentLanguage == 'en' ? 'No speech input yet' : 'لا يوجد إدخال صوتي بعد')
+                                : (_currentLanguage == 'en' ? 'Initializing...' : 'جاري التهيئة...'),
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            _isInitialized ? 'Tap the microphone to start' : 'Please wait...',
+                            _isInitialized 
+                                ? (_currentLanguage == 'en' ? 'Tap the microphone to start' : 'اضغط على الميكروفون للبدء')
+                                : (_currentLanguage == 'en' ? 'Please wait...' : 'يرجى الانتظار...'),
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
