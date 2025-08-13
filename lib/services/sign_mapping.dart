@@ -2,97 +2,175 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 class SignMappingService {
-  static const String _fallbackAsset = 'FALLBACK_FINGERSPELL';
-  static const String _assetPath = 'assets/signs/';
-  
-  static Map<String, String>? _signMap;
+  static Map<String, dynamic>? _signMap;
   static bool _isInitialized = false;
-
+  
+  static const String FALLBACK_FINGERSPELL = 'FALLBACK_FINGERSPELL';
+  static const String ASSET_PATH = 'assets/signs/';
+  
   /// Initialize the sign mapping service by loading the JSON file
   static Future<bool> initialize() async {
-    if (_isInitialized) return true;
-    
     try {
       final String jsonString = await rootBundle.loadString('assets/sign_map.json');
-      _signMap = Map<String, String>.from(json.decode(jsonString));
+      _signMap = json.decode(jsonString) as Map<String, dynamic>;
       _isInitialized = true;
-      print('Sign mapping service initialized with ${_signMap!.length} entries');
+      print('SignMappingService: Loaded ${_signMap!.length} sign mappings');
       return true;
     } catch (e) {
-      print('Failed to initialize sign mapping service: $e');
-      _signMap = {};
+      print('SignMappingService: Error loading sign map: $e');
       _isInitialized = false;
       return false;
     }
   }
-
-  /// Map text to sign asset with normalization and fallback
-  static String mapTextToSignAsset(String text) {
+  
+  /// Map input text to sign asset with language support
+  static String mapTextToSignAsset(String text, {String language = 'en'}) {
     if (!_isInitialized || _signMap == null) {
-      print('Sign mapping service not initialized');
-      return _fallbackAsset;
+      print('SignMappingService: Not initialized');
+      return FALLBACK_FINGERSPELL;
     }
-
-    if (text.isEmpty) {
-      return _fallbackAsset;
-    }
-
-    // Normalize input text
+    
     final normalizedText = _normalizeText(text);
     
-    // Check for exact match
+    // First try exact match
     if (_signMap!.containsKey(normalizedText)) {
-      final assetName = _signMap![normalizedText]!;
-      final fullPath = '$_assetPath$assetName';
-      print('Found exact match: "$text" -> "$fullPath"');
-      return fullPath;
-    }
-
-    // Check for partial matches (contains)
-    for (final entry in _signMap!.entries) {
-      if (normalizedText.contains(entry.key) || entry.key.contains(normalizedText)) {
-        final assetName = entry.value;
-        final fullPath = '$_assetPath$assetName';
-        print('Found partial match: "$text" -> "$fullPath" (matched: "${entry.key}")');
-        return fullPath;
+      final signData = _signMap![normalizedText];
+      if (signData is Map<String, dynamic> && signData.containsKey('asset')) {
+        return '$ASSET_PATH${signData['asset']}';
       }
     }
-
-    // Check for word-by-word matching
+    
+    // Try partial match
+    for (String key in _signMap!.keys) {
+      if (normalizedText.contains(key) || key.contains(normalizedText)) {
+        final signData = _signMap![key];
+        if (signData is Map<String, dynamic> && signData.containsKey('asset')) {
+          print('SignMappingService: Partial match found for "$text" -> "$key"');
+          return '$ASSET_PATH${signData['asset']}';
+        }
+      }
+    }
+    
+    // Try word-by-word matching
     final words = normalizedText.split(' ');
-    for (final word in words) {
+    for (String word in words) {
       if (word.length > 2 && _signMap!.containsKey(word)) {
-        final assetName = _signMap![word]!;
-        final fullPath = '$_assetPath$assetName';
-        print('Found word match: "$text" -> "$fullPath" (matched word: "$word")');
-        return fullPath;
+        final signData = _signMap![word];
+        if (signData is Map<String, dynamic> && signData.containsKey('asset')) {
+          print('SignMappingService: Word match found for "$text" -> "$word"');
+          return '$ASSET_PATH${signData['asset']}';
+        }
       }
     }
-
-    print('No match found for: "$text", returning fallback');
-    return _fallbackAsset;
+    
+    print('SignMappingService: No match found for "$text"');
+    return FALLBACK_FINGERSPELL;
   }
-
+  
+  /// Get sign data for a specific text (including translations)
+  static Map<String, dynamic>? getSignData(String text) {
+    if (!_isInitialized || _signMap == null) return null;
+    
+    final normalizedText = _normalizeText(text);
+    
+    if (_signMap!.containsKey(normalizedText)) {
+      return _signMap![normalizedText] as Map<String, dynamic>;
+    }
+    
+    return null;
+  }
+  
+  /// Get all signs in a specific category
+  static List<Map<String, dynamic>> getSignsByCategory(String category) {
+    if (!_isInitialized || _signMap == null) return [];
+    
+    final List<Map<String, dynamic>> categorySigns = [];
+    
+    _signMap!.forEach((key, value) {
+      if (value is Map<String, dynamic> && 
+          value['category'] == category) {
+        categorySigns.add({
+          'key': key,
+          ...value,
+        });
+      }
+    });
+    
+    return categorySigns;
+  }
+  
+  /// Get all available categories
+  static List<String> getAvailableCategories() {
+    if (!_isInitialized || _signMap == null) return [];
+    
+    final Set<String> categories = {};
+    
+    _signMap!.forEach((key, value) {
+      if (value is Map<String, dynamic> && value.containsKey('category')) {
+        categories.add(value['category']);
+      }
+    });
+    
+    return categories.toList()..sort();
+  }
+  
+  /// Search signs by text in both languages
+  static List<Map<String, dynamic>> searchSigns(String query) {
+    if (!_isInitialized || _signMap == null) return [];
+    
+    final normalizedQuery = _normalizeText(query);
+    final List<Map<String, dynamic>> results = [];
+    
+    _signMap!.forEach((key, value) {
+      if (value is Map<String, dynamic>) {
+        final enText = _normalizeText(value['en'] ?? '');
+        final arText = value['ar'] ?? '';
+        
+        if (enText.contains(normalizedQuery) || 
+            arText.contains(normalizedQuery) ||
+            key.contains(normalizedQuery)) {
+          results.add({
+            'key': key,
+            ...value,
+          });
+        }
+      }
+    });
+    
+    return results;
+  }
+  
+  /// Get random sign for demo purposes
+  static Map<String, dynamic>? getRandomSign() {
+    if (!_isInitialized || _signMap == null || _signMap!.isEmpty) return null;
+    
+    final keys = _signMap!.keys.toList();
+    final randomKey = keys[DateTime.now().millisecondsSinceEpoch % keys.length];
+    
+    if (_signMap!.containsKey(randomKey)) {
+      return {
+        'key': randomKey,
+        ..._signMap![randomKey],
+      };
+    }
+    
+    return null;
+  }
+  
   /// Normalize text for matching (lowercase, trim, remove punctuation)
   static String _normalizeText(String text) {
-    return text
-        .toLowerCase()
-        .trim()
-        .replaceAll(RegExp(r'[^\w\s]'), '') // Remove punctuation
-        .replaceAll(RegExp(r'\s+'), ' '); // Normalize whitespace
+    return text.toLowerCase().trim().replaceAll(RegExp(r'[^\w\s]'), '');
   }
-
-  /// Get all available sign mappings
-  static Map<String, String>? getAllMappings() {
-    return _signMap;
-  }
-
+  
+  /// Get fallback asset path
+  static String get fallbackAsset => '$ASSET_PATH${FALLBACK_FINGERSPELL}';
+  
+  /// Get asset path prefix
+  static String get assetPath => ASSET_PATH;
+  
   /// Check if service is initialized
   static bool get isInitialized => _isInitialized;
-
-  /// Get fallback asset identifier
-  static String get fallbackAsset => _fallbackAsset;
-
-  /// Get asset path prefix
-  static String get assetPath => _assetPath;
+  
+  /// Get total number of available signs
+  static int get totalSigns => _signMap?.length ?? 0;
 } 

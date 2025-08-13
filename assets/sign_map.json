@@ -1,22 +1,482 @@
 {
-  "hello": "hello.gif",
-  "thank you": "thank_you.gif",
-  "goodbye": "goodbye.gif",
-  "please": "please.gif",
-  "sorry": "sorry.gif",
-  "yes": "yes.gif",
-  "no": "no.gif",
-  "help": "help.gif",
-  "water": "water.gif",
-  "food": "food.gif",
-  "family": "family.gif",
-  "friend": "friend.gif",
-  "love": "love.gif",
-  "work": "work.gif",
-  "home": "home.gif",
-  "time": "time.gif",
-  "money": "money.gif",
-  "school": "school.gif",
-  "doctor": "doctor.gif",
-  "hospital": "hospital.gif"
+  "hello": {
+    "en": "Hello",
+    "ar": "مرحبا",
+    "asset": "hello_sign.gif",
+    "category": "greetings"
+  },
+  "good morning": {
+    "en": "Good Morning",
+    "ar": "صباح الخير",
+    "asset": "good_morning_sign.gif",
+    "category": "greetings"
+  },
+  "good evening": {
+    "en": "Good Evening",
+    "ar": "مساء الخير",
+    "asset": "good_evening_sign.gif",
+    "category": "greetings"
+  },
+  "goodbye": {
+    "en": "Goodbye",
+    "ar": "مع السلامة",
+    "asset": "goodbye_sign.gif",
+    "category": "greetings"
+  },
+  "thank you": {
+    "en": "Thank You",
+    "ar": "شكرا لك",
+    "asset": "thank_you_sign.gif",
+    "category": "courtesy"
+  },
+  "please": {
+    "en": "Please",
+    "ar": "من فضلك",
+    "asset": "please_sign.gif",
+    "category": "courtesy"
+  },
+  "sorry": {
+    "en": "Sorry",
+    "ar": "عذراً",
+    "asset": "sorry_sign.gif",
+    "category": "courtesy"
+  },
+  "excuse me": {
+    "en": "Excuse Me",
+    "ar": "عذراً",
+    "asset": "excuse_me_sign.gif",
+    "category": "courtesy"
+  },
+  "yes": {
+    "en": "Yes",
+    "ar": "نعم",
+    "asset": "yes_sign.gif",
+    "category": "basic"
+  },
+  "no": {
+    "en": "No",
+    "ar": "لا",
+    "asset": "no_sign.gif",
+    "category": "basic"
+  },
+  "help": {
+    "en": "Help",
+    "ar": "مساعدة",
+    "asset": "help_sign.gif",
+    "category": "basic"
+  },
+  "water": {
+    "en": "Water",
+    "ar": "ماء",
+    "asset": "water_sign.gif",
+    "category": "basic_needs"
+  },
+  "food": {
+    "en": "Food",
+    "ar": "طعام",
+    "asset": "food_sign.gif",
+    "category": "basic_needs"
+  },
+  "family": {
+    "en": "Family",
+    "ar": "عائلة",
+    "asset": "family_sign.gif",
+    "category": "family"
+  },
+  "mother": {
+    "en": "Mother",
+    "ar": "أم",
+    "asset": "mother_sign.gif",
+    "category": "family"
+  },
+  "father": {
+    "en": "Father",
+    "ar": "أب",
+    "asset": "father_sign.gif",
+    "category": "family"
+  },
+  "friend": {
+    "en": "Friend",
+    "ar": "صديق",
+    "asset": "friend_sign.gif",
+    "category": "relationships"
+  },
+  "love": {
+    "en": "Love",
+    "ar": "حب",
+    "asset": "love_sign.gif",
+    "category": "emotions"
+  },
+  "work": {
+    "en": "Work",
+    "ar": "عمل",
+    "asset": "work_sign.gif",
+    "category": "activities"
+  },
+  "home": {
+    "en": "Home",
+    "ar": "بيت",
+    "asset": "home_sign.gif",
+    "category": "places"
+  },
+  "time": {
+    "en": "Time",
+    "ar": "وقت",
+    "asset": "time_sign.gif",
+    "category": "concepts"
+  },
+  "money": {
+    "en": "Money",
+    "ar": "مال",
+    "asset": "money_sign.gif",
+    "category": "concepts"
+  },
+  "school": {
+    "en": "School",
+    "ar": "مدرسة",
+    "asset": "school_sign.gif",
+    "category": "places"
+  },
+  "doctor": {
+    "en": "Doctor",
+    "ar": "طبيب",
+    "asset": "doctor_sign.gif",
+    "category": "professions"
+  },
+  "hospital": {
+    "en": "Hospital",
+    "ar": "مستشفى",
+    "asset": "hospital_sign.gif",
+    "category": "places"
+  },
+  "how are you": {
+    "en": "How are you?",
+    "ar": "كيف حالك؟",
+    "asset": "how_are_you_sign.gif",
+    "category": "greetings"
+  },
+  "fine": {
+    "en": "Fine",
+    "ar": "بخير",
+    "asset": "fine_sign.gif",
+    "category": "responses"
+  },
+  "welcome": {
+    "en": "Welcome",
+    "ar": "أهلاً وسهلاً",
+    "asset": "welcome_sign.gif",
+    "category": "greetings"
+  },
+  "congratulations": {
+    "en": "Congratulations",
+    "ar": "تهانينا",
+    "asset": "congratulations_sign.gif",
+    "category": "celebrations"
+  },
+  "birthday": {
+    "en": "Birthday",
+    "ar": "عيد ميلاد",
+    "asset": "birthday_sign.gif",
+    "category": "celebrations"
+  },
+  "happy": {
+    "en": "Happy",
+    "ar": "سعيد",
+    "asset": "happy_sign.gif",
+    "category": "emotions"
+  },
+  "sad": {
+    "en": "Sad",
+    "ar": "حزين",
+    "asset": "sad_sign.gif",
+    "category": "emotions"
+  },
+  "angry": {
+    "en": "Angry",
+    "ar": "غاضب",
+    "asset": "angry_sign.gif",
+    "category": "emotions"
+  },
+  "tired": {
+    "en": "Tired",
+    "ar": "متعب",
+    "asset": "tired_sign.gif",
+    "category": "emotions"
+  },
+  "hungry": {
+    "en": "Hungry",
+    "ar": "جائع",
+    "asset": "hungry_sign.gif",
+    "category": "basic_needs"
+  },
+  "thirsty": {
+    "en": "Thirsty",
+    "ar": "عطشان",
+    "asset": "thirsty_sign.gif",
+    "category": "basic_needs"
+  },
+  "hot": {
+    "en": "Hot",
+    "ar": "حار",
+    "asset": "hot_sign.gif",
+    "category": "senses"
+  },
+  "cold": {
+    "en": "Cold",
+    "ar": "بارد",
+    "asset": "cold_sign.gif",
+    "category": "senses"
+  },
+  "big": {
+    "en": "Big",
+    "ar": "كبير",
+    "asset": "big_sign.gif",
+    "category": "descriptions"
+  },
+  "small": {
+    "en": "Small",
+    "ar": "صغير",
+    "asset": "small_sign.gif",
+    "category": "descriptions"
+  },
+  "beautiful": {
+    "en": "Beautiful",
+    "ar": "جميل",
+    "asset": "beautiful_sign.gif",
+    "category": "descriptions"
+  },
+  "good": {
+    "en": "Good",
+    "ar": "جيد",
+    "asset": "good_sign.gif",
+    "category": "descriptions"
+  },
+  "bad": {
+    "en": "Bad",
+    "ar": "سيء",
+    "asset": "bad_sign.gif",
+    "category": "descriptions"
+  },
+  "understand": {
+    "en": "Understand",
+    "ar": "أفهم",
+    "asset": "understand_sign.gif",
+    "category": "communication"
+  },
+  "don't understand": {
+    "en": "Don't understand",
+    "ar": "لا أفهم",
+    "asset": "dont_understand_sign.gif",
+    "category": "communication"
+  },
+  "repeat": {
+    "en": "Repeat",
+    "ar": "أعد",
+    "asset": "repeat_sign.gif",
+    "category": "communication"
+  },
+  "slow": {
+    "en": "Slow",
+    "ar": "بطيء",
+    "asset": "slow_sign.gif",
+    "category": "communication"
+  },
+  "fast": {
+    "en": "Fast",
+    "ar": "سريع",
+    "asset": "fast_sign.gif",
+    "category": "communication"
+  },
+  "today": {
+    "en": "Today",
+    "ar": "اليوم",
+    "asset": "today_sign.gif",
+    "category": "time"
+  },
+  "tomorrow": {
+    "en": "Tomorrow",
+    "ar": "غداً",
+    "asset": "tomorrow_sign.gif",
+    "category": "time"
+  },
+  "yesterday": {
+    "en": "Yesterday",
+    "ar": "أمس",
+    "asset": "yesterday_sign.gif",
+    "category": "time"
+  },
+  "now": {
+    "en": "Now",
+    "ar": "الآن",
+    "asset": "now_sign.gif",
+    "category": "time"
+  },
+  "later": {
+    "en": "Later",
+    "ar": "لاحقاً",
+    "asset": "later_sign.gif",
+    "category": "time"
+  },
+  "stop": {
+    "en": "Stop",
+    "ar": "توقف",
+    "asset": "stop_sign.gif",
+    "category": "actions"
+  },
+  "go": {
+    "en": "Go",
+    "ar": "اذهب",
+    "asset": "go_sign.gif",
+    "category": "actions"
+  },
+  "come": {
+    "en": "Come",
+    "ar": "تعال",
+    "asset": "come_sign.gif",
+    "category": "actions"
+  },
+  "wait": {
+    "en": "Wait",
+    "ar": "انتظر",
+    "asset": "wait_sign.gif",
+    "category": "actions"
+  },
+  "look": {
+    "en": "Look",
+    "ar": "انظر",
+    "asset": "look_sign.gif",
+    "category": "actions"
+  },
+  "listen": {
+    "en": "Listen",
+    "ar": "استمع",
+    "asset": "listen_sign.gif",
+    "category": "actions"
+  },
+  "speak": {
+    "en": "Speak",
+    "ar": "تحدث",
+    "asset": "speak_sign.gif",
+    "category": "actions"
+  },
+  "write": {
+    "en": "Write",
+    "ar": "اكتب",
+    "asset": "write_sign.gif",
+    "category": "actions"
+  },
+  "read": {
+    "en": "Read",
+    "ar": "اقرأ",
+    "asset": "read_sign.gif",
+    "category": "actions"
+  },
+  "learn": {
+    "en": "Learn",
+    "ar": "تعلم",
+    "asset": "learn_sign.gif",
+    "category": "actions"
+  },
+  "teach": {
+    "en": "Teach",
+    "ar": "علم",
+    "asset": "teach_sign.gif",
+    "category": "actions"
+  },
+  "pray": {
+    "en": "Pray",
+    "ar": "صل",
+    "asset": "pray_sign.gif",
+    "category": "religious"
+  },
+  "peace": {
+    "en": "Peace",
+    "ar": "سلام",
+    "asset": "peace_sign.gif",
+    "category": "religious"
+  },
+  "god": {
+    "en": "God",
+    "ar": "الله",
+    "asset": "god_sign.gif",
+    "category": "religious"
+  },
+  "thank god": {
+    "en": "Thank God",
+    "ar": "الحمد لله",
+    "asset": "thank_god_sign.gif",
+    "category": "religious"
+  },
+  "inshallah": {
+    "en": "God Willing",
+    "ar": "إن شاء الله",
+    "asset": "inshallah_sign.gif",
+    "category": "religious"
+  },
+  "mashallah": {
+    "en": "What God Wills",
+    "ar": "ما شاء الله",
+    "asset": "mashallah_sign.gif",
+    "category": "religious"
+  },
+  "good night": {
+    "en": "Good Night",
+    "ar": "تصبح على خير",
+    "asset": "good_night_sign.gif",
+    "category": "greetings"
+  },
+  "see you later": {
+    "en": "See you later",
+    "ar": "أراك لاحقاً",
+    "asset": "see_you_later_sign.gif",
+    "category": "greetings"
+  },
+  "nice to meet you": {
+    "en": "Nice to meet you",
+    "ar": "تشرفت بمقابلتك",
+    "asset": "nice_to_meet_you_sign.gif",
+    "category": "greetings"
+  },
+  "my name is": {
+    "en": "My name is",
+    "ar": "اسمي",
+    "asset": "my_name_is_sign.gif",
+    "category": "introduction"
+  },
+  "what is your name": {
+    "en": "What is your name?",
+    "ar": "ما اسمك؟",
+    "asset": "what_is_your_name_sign.gif",
+    "category": "introduction"
+  },
+  "where are you from": {
+    "en": "Where are you from?",
+    "ar": "من أين أنت؟",
+    "asset": "where_are_you_from_sign.gif",
+    "category": "introduction"
+  },
+  "i am from": {
+    "en": "I am from",
+    "ar": "أنا من",
+    "asset": "i_am_from_sign.gif",
+    "category": "introduction"
+  },
+  "how old are you": {
+    "en": "How old are you?",
+    "ar": "كم عمرك؟",
+    "asset": "how_old_are_you_sign.gif",
+    "category": "introduction"
+  },
+  "i am": {
+    "en": "I am",
+    "ar": "أنا",
+    "asset": "i_am_sign.gif",
+    "category": "introduction"
+  },
+  "years old": {
+    "en": "Years old",
+    "ar": "سنة",
+    "asset": "years_old_sign.gif",
+    "category": "introduction"
+  }
 } 
