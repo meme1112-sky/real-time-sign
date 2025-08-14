@@ -28,7 +28,6 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
   
   late AnimationController _micController;
   late Animation<double> _micScaleAnimation;
-  late Animation<double> _micColorAnimation;
 
   @override
   void initState() {
@@ -48,14 +47,6 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
     ).animate(CurvedAnimation(
       parent: _micController,
       curve: Curves.elasticInOut,
-    ));
-    
-    _micColorAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _micController,
-      curve: Curves.easeInOut,
     ));
 
     // Initialize services
@@ -278,8 +269,6 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
     _sttService.simulatePhrase(randomPhrase);
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -346,40 +335,40 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
                             ),
                           ),
                         ),
-                                                 // Language toggle (simple)
-                         Container(
-                           decoration: BoxDecoration(
-                             color: Colors.white.withOpacity(0.9),
-                             borderRadius: BorderRadius.circular(20),
-                             boxShadow: [
-                               BoxShadow(
-                                 color: Colors.black.withOpacity(0.1),
-                                 blurRadius: 5,
-                                 offset: const Offset(0, 2),
-                               ),
-                             ],
-                           ),
-                           child: IconButton(
-                             icon: Row(
-                               mainAxisSize: MainAxisSize.min,
-                               children: [
-                                 Icon(
-                                   _currentLanguage == 'en' ? Icons.language : Icons.translate,
-                                   size: 20,
-                                   color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
-                                 ),
-                                 const SizedBox(width: 6),
-                                 Icon(
-                                   Icons.swap_horiz,
-                                   size: 16,
-                                   color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
-                                 ),
-                               ],
-                             ),
-                             onPressed: _switchLanguage,
-                             tooltip: _currentLanguage == 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية',
-                           ),
-                         ),
+                        // Language toggle
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.9),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 5,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: IconButton(
+                            icon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _currentLanguage == 'en' ? Icons.language : Icons.translate,
+                                  size: 20,
+                                  color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.swap_horiz,
+                                  size: 16,
+                                  color: _currentLanguage == 'en' ? Colors.blue.shade700 : Colors.green.shade700,
+                                ),
+                              ],
+                            ),
+                            onPressed: _switchLanguage,
+                            tooltip: _currentLanguage == 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية',
+                          ),
+                        ),
                         // Clear button
                         IconButton(
                           icon: const Icon(Icons.clear_all),
@@ -605,121 +594,122 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with TickerProviderStat
                                   ],
                                 ),
                                 child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _currentLanguage == 'en' ? 'Recognized Text' : 'النص المعترف به',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.blue.shade800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  
-                                  // Partial text
-                                  if (_partialText.isNotEmpty) ...[
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      _currentLanguage == 'en' ? 'Partial:' : 'جزئي:',
+                                      _currentLanguage == 'en' ? 'Recognized Text' : 'النص المعترف به',
                                       style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.grey.shade600,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.blue.shade800,
                                       ),
                                     ),
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.all(8),
-                                      margin: const EdgeInsets.only(bottom: 8),
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: Colors.blue.shade200),
-                                      ),
-                                      child: Text(
-                                        _partialText,
+                                    const SizedBox(height: 12),
+                                    
+                                    // Partial text
+                                    if (_partialText.isNotEmpty) ...[
+                                      Text(
+                                        _currentLanguage == 'en' ? 'Partial:' : 'جزئي:',
                                         style: TextStyle(
-                                          color: Colors.blue.shade800,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                  
-                                  // Final text
-                                  if (_finalText.isNotEmpty) ...[
-                                    Text(
-                                      _currentLanguage == 'en' ? 'Final:' : 'نهائي:',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.green.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: Colors.green.shade200),
-                                      ),
-                                      child: Text(
-                                        _finalText,
-                                        style: TextStyle(
-                                          color: Colors.green.shade800,
-                                          fontSize: 18,
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w600,
+                                          color: Colors.grey.shade600,
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                  
-                                  // No text yet
-                                  if (_partialText.isEmpty && _finalText.isEmpty) ...[
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: Colors.grey.shade200),
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(8),
+                                        margin: const EdgeInsets.only(bottom: 8),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.shade50,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.blue.shade200),
+                                        ),
+                                        child: Text(
+                                          _partialText,
+                                          style: TextStyle(
+                                            color: Colors.blue.shade800,
+                                            fontSize: 16,
+                                          ),
+                                        ),
                                       ),
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            Icons.mic_none,
-                                            size: 48,
-                                            color: Colors.grey.shade400,
+                                    ],
+                                    
+                                    // Final text
+                                    if (_finalText.isNotEmpty) ...[
+                                      Text(
+                                        _currentLanguage == 'en' ? 'Final:' : 'نهائي:',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ),
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Colors.green.shade50,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.green.shade200),
+                                        ),
+                                        child: Text(
+                                          _finalText,
+                                          style: TextStyle(
+                                            color: Colors.green.shade800,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w600,
                                           ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            _isInitialized 
-                                                ? (_currentLanguage == 'en' ? 'No speech input yet' : 'لا يوجد إدخال صوتي بعد')
-                                                : (_currentLanguage == 'en' ? 'Initializing...' : 'جاري التهيئة...'),
-                                            style: TextStyle(
-                                              color: Colors.grey.shade500,
-                                              fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                    
+                                    // No text yet
+                                    if (_partialText.isEmpty && _finalText.isEmpty) ...[
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(20),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade50,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.grey.shade200),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            Icon(
+                                              Icons.mic_none,
+                                              size: 48,
+                                              color: Colors.grey.shade400,
                                             ),
-                                          ),
-                                          if (_isInitialized) ...[
-                                            const SizedBox(height: 4),
+                                            const SizedBox(height: 8),
                                             Text(
-                                              _currentLanguage == 'en' ? 'Tap the microphone to start' : 'اضغط على الميكروفون للبدء',
+                                              _isInitialized 
+                                                  ? (_currentLanguage == 'en' ? 'No speech input yet' : 'لا يوجد إدخال صوتي بعد')
+                                                  : (_currentLanguage == 'en' ? 'Initializing...' : 'جاري التهيئة...'),
                                               style: TextStyle(
-                                                color: Colors.grey.shade400,
-                                                fontSize: 14,
+                                                color: Colors.grey.shade500,
+                                                fontSize: 16,
                                               ),
                                             ),
+                                            if (_isInitialized) ...[
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                _currentLanguage == 'en' ? 'Tap the microphone to start' : 'اضغط على الميكروفون للبدء',
+                                                style: TextStyle(
+                                                  color: Colors.grey.shade400,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ],
                                           ],
-                                        ],
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
