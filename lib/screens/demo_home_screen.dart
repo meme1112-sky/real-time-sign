@@ -247,10 +247,13 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
   /// Start demo mode
   void _startDemoMode() {
     try {
+      print('🎭 Starting demo mode...');
+      
       setState(() {
         _isAnimating = true;
         _isListening = true;
         _recognizedText = ''; // Clear previous text
+        _isDemoMode = true; // Ensure demo mode is active
       });
       
       // Simulate STT with demo phrases
@@ -273,18 +276,18 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
         }
       };
       
-      // Start with a demo phrase
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted) {
-          setState(() {
-            _recognizedText = _currentLanguage == 'en' 
-              ? 'Hello! This is a demo of the sign language system.'
-              : 'مرحباً! هذه تجربة لنظام لغة الإشارة.';
-          });
-        }
-      });
+      // Start with a demo phrase and simulate real-time typing
+      _simulateRealTimeSTT();
       
-      _simulatedSTTService.startListening();
+      // Ensure simulated STT service is ready
+      try {
+        _simulatedSTTService.startListening();
+        print('✅ Demo mode started successfully');
+      } catch (e) {
+        print('⚠️ Simulated STT service failed: $e');
+        // Continue with manual simulation
+        _simulateRealTimeSTT();
+      }
     } catch (e) {
       print('❌ Demo mode failed: $e');
       setState(() {
@@ -295,17 +298,62 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
     }
   }
 
-  /// Start real STT with permission handling
-  Future<void> _startRealSTT() async {
-    if (!_realSTTReady) {
-      _showSnackBar('❌ Real STT not available. Please check permissions.');
-      return;
+  /// Simulate real-time STT typing effect
+  void _simulateRealTimeSTT() {
+    final demoPhrase = _currentLanguage == 'en' 
+      ? 'Hello! This is a demo of the sign language system. I can recognize speech and convert it to sign language gestures.'
+      : 'مرحباً! هذه تجربة لنظام لغة الإشارة. يمكنني التعرف على الكلام وتحويله إلى إيماءات لغة الإشارة.';
+    
+    final words = demoPhrase.split(' ');
+    String currentText = '';
+    
+    for (int i = 0; i < words.length; i++) {
+      Future.delayed(Duration(milliseconds: 200 * i), () {
+        if (mounted) {
+          setState(() {
+            currentText += (i == 0 ? '' : ' ') + words[i];
+            _recognizedText = currentText;
+          });
+          
+          // Keep avatar animating during typing
+          if (i < words.length - 1) {
+            setState(() {
+              _isAnimating = true;
+            });
+          }
+        }
+      });
     }
     
+    // Stop animation after typing is complete
+    Future.delayed(Duration(milliseconds: 200 * words.length + 1000), () {
+      if (mounted) {
+        setState(() {
+          _isAnimating = false;
+          _isListening = false;
+        });
+      }
+    });
+  }
+
+  /// Start real STT with permission handling
+  Future<void> _startRealSTT() async {
     try {
+      print('🎤 Starting real STT...');
+      
+      // Check if we already have permission
+      final hasPermission = await _realSTTService.hasMicrophonePermission();
+      if (hasPermission) {
+        print('✅ Microphone permission already granted');
+      } else {
+        print('❌ No microphone permission, requesting...');
+        // Don't show dialog here, let the service handle it
+      }
+      
       setState(() {
         _isListening = true;
         _isAnimating = true;
+        _isDemoMode = false; // Switch to real STT mode
       });
       
       final success = await _realSTTService.startListening(
@@ -321,6 +369,7 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
             setState(() {
               _recognizedText = text;
               _isListening = false;
+              _isAnimating = false;
             });
             _processRecognizedText(text);
           }
@@ -336,21 +385,37 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
       );
       
       if (!success) {
+        print('❌ Real STT failed to start');
         setState(() {
           _isListening = false;
           _isAnimating = false;
+          _isDemoMode = true; // Fallback to demo mode
         });
         
-        // Show a simple permission request instead of complex dialog
-        _showSimplePermissionRequest();
+        // Only show permission dialog if we don't have permission
+        if (!hasPermission) {
+          _showSimplePermissionRequest();
+        } else {
+          _showSnackBar(_currentLanguage == 'en' 
+            ? '❌ STT failed to start. Please try again.' 
+            : '❌ فشل في بدء التعرف الصوتي. يرجى المحاولة مرة أخرى.');
+        }
+      } else {
+        print('✅ Real STT started successfully');
+        _showSnackBar(_currentLanguage == 'en' 
+          ? '🎤 Listening... Speak now!' 
+          : '🎤 يستمع... تحدث الآن!');
       }
     } catch (e) {
       print('❌ Real STT failed: $e');
       setState(() {
         _isListening = false;
         _isAnimating = false;
+        _isDemoMode = true; // Fallback to demo mode
       });
-      _showSnackBar('❌ STT failed: $e');
+      _showSnackBar(_currentLanguage == 'en' 
+        ? '❌ STT failed: $e' 
+        : '❌ فشل التعرف الصوتي: $e');
     }
   }
 
@@ -367,30 +432,69 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
             Text(_currentLanguage == 'en' ? 'Microphone Access' : 'الوصول إلى الميكروفون'),
           ],
         ),
-        content: Text(
-          _currentLanguage == 'en'
-            ? 'This app needs microphone access for speech recognition. Please grant permission in your device settings.'
-            : 'هذا التطبيق يحتاج إلى الوصول إلى الميكروفون للتعرف الصوتي. يرجى منح الإذن في إعدادات جهازك.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _currentLanguage == 'en'
+                ? 'This app needs microphone access for speech recognition. Please grant permission in your device settings.'
+                : 'هذا التطبيق يحتاج إلى الوصول إلى الميكروفون للتعرف الصوتي. يرجى منح الإذن في إعدادات جهازك.',
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _currentLanguage == 'en' ? '📱 How to Grant Permission:' : '📱 كيفية منح الإذن:',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue.shade800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _currentLanguage == 'en' 
+                      ? '1. Go to Device Settings\n2. Find "Apps" or "Application Manager"\n3. Find this app\n4. Tap "Permissions"\n5. Enable "Microphone"'
+                      : '1. اذهب إلى إعدادات الجهاز\n2. ابحث عن "التطبيقات"\n3. ابحث عن هذا التطبيق\n4. اضغط على "الأذونات"\n5. فعّل "الميكروفون"',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blue.shade700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
               _showSnackBar(_currentLanguage == 'en' 
-                ? 'Using demo mode instead' 
-                : 'استخدام وضع التجربة بدلاً من ذلك');
+                ? '🎭 Using demo mode instead' 
+                : '🎭 استخدام وضع التجربة بدلاً من ذلك');
               setState(() {
                 _isDemoMode = true;
+                _isListening = false;
+                _isAnimating = false;
               });
             },
-            child: Text(_currentLanguage == 'en' ? 'Use Demo Mode' : 'استخدام وضع التجربة'),
+            child: Text(_currentLanguage == 'en' ? '🎭 Use Demo Mode' : '🎭 استخدام وضع التجربة'),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
               _showSnackBar(_currentLanguage == 'en'
-                ? 'Please check device settings and try again'
-                : 'يرجى التحقق من إعدادات الجهاز والمحاولة مرة أخرى');
+                ? '✅ Please check device settings and try again'
+                : '✅ يرجى التحقق من إعدادات الجهاز والمحاولة مرة أخرى');
             },
             child: Text(_currentLanguage == 'en' ? 'OK' : 'حسناً'),
           ),
@@ -798,9 +902,19 @@ class _DemoHomeScreenState extends State<DemoHomeScreen> with WidgetsBindingObse
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   ElevatedButton.icon(
-                    onPressed: _isDemoMode ? _startListening : null,
+                    onPressed: () {
+                      try {
+                        print('🎭 Demo button pressed');
+                        _startDemoMode();
+                      } catch (e) {
+                        print('❌ Demo button error: $e');
+                        _showSnackBar(_currentLanguage == 'en' 
+                          ? '❌ Demo failed. Please try again.' 
+                          : '❌ فشلت التجربة. يرجى المحاولة مرة أخرى.');
+                      }
+                    },
                     icon: const Icon(Icons.play_circle),
-                    label: const Text('Demo'),
+                    label: Text(_currentLanguage == 'en' ? 'Demo' : 'تجربة'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange.shade600,
                       foregroundColor: Colors.white,

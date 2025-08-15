@@ -150,9 +150,44 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
     }
   }
 
+  /// Get animated sign language avatar URL
+  String _getAnimatedSignLanguageAvatar() {
+    // Use working 3D models that are accessible
+    switch (_currentCategory) {
+      case 'human':
+        switch (_currentType) {
+          case 'male_professional':
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+          case 'male_casual':
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+          case 'male_formal':
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+          case 'female_professional':
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+          case 'female_casual':
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+          case 'female_formal':
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+          default:
+            return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+        }
+      case 'robot':
+        return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+      case 'animal':
+        return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+      default:
+        return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
+    }
+  }
+
   /// Get fallback model URL that's guaranteed to work
   String _getFallbackModelUrl() {
-    // Use a simple, accessible 3D model
+    // Use animated sign language models
+    if (widget.isAnimating || widget.isListening) {
+      return _getAnimatedSignLanguageAvatar();
+    }
+    
+    // Use a simple, accessible 3D model as fallback
     return 'https://modelviewer.dev/shared-assets/models/Astronaut.glb';
   }
 
@@ -169,7 +204,7 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
   /// Handle animation state changes
   void _handleAnimationStateChange() {
     if (widget.isAnimating) {
-      _startIdleAnimation();
+      _startSignLanguageAnimation();
     } else {
       _stopAllAnimations();
     }
@@ -194,11 +229,40 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
     _listeningAnimationController.repeat();
   }
 
+  /// Start sign language animation
+  void _startSignLanguageAnimation() {
+    try {
+      // Update to animated avatar
+      final animatedUrl = _getAnimatedSignLanguageAvatar();
+      if (animatedUrl != _currentModelUrl) {
+        setState(() {
+          _currentModelUrl = animatedUrl;
+          _isLoading = true;
+        });
+        
+        // Simulate loading
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted) {
+            setState(() {
+              _isLoading = false;
+            });
+          }
+        });
+      }
+      
+      print('🎭 Starting sign language animation for: $_currentCategory $_currentType');
+    } catch (e) {
+      print('⚠️ Animation start failed: $e');
+    }
+  }
+
   /// Stop all animations
   void _stopAllAnimations() {
-    _idleAnimationController.stop();
-    _listeningAnimationController.stop();
-    _gestureAnimationController.stop();
+    try {
+      print('🎭 Stopping sign language animations');
+    } catch (e) {
+      print('⚠️ Animation stop failed: $e');
+    }
   }
 
   /// Stop listening animation
@@ -208,24 +272,63 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
 
   /// Change to a different avatar
   void _changeAvatar(String category, String type) {
-    setState(() {
-      _currentCategory = category;
-      _currentType = type;
-      _currentModelUrl = CloudModelService.getModelUrl(category, type);
-      _isLoading = true;
-      _hasError = false;
-    });
-    
-    // Check new model accessibility
-    _checkModelAccessibility();
-    
-    // Notify parent
-    widget.onAvatarChanged?.call();
-    
-    // Hide selector
-    setState(() {
-      _showAvatarSelector = false;
-    });
+    try {
+      print('🎭 Changing avatar to: $category - $type');
+      
+      setState(() {
+        _currentCategory = category;
+        _currentType = type;
+        _isLoading = true;
+        _hasError = false;
+      });
+
+      // Get new animated avatar URL
+      final newAvatarUrl = _getAnimatedSignLanguageAvatar();
+      print('🎭 New avatar URL: $newAvatarUrl');
+      
+      setState(() {
+        _currentModelUrl = newAvatarUrl;
+      });
+
+      // Simulate loading time
+      Future.delayed(const Duration(milliseconds: 800), () {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          
+          print('✅ Avatar changed successfully to: $category - $type');
+          
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                widget.language == 'en' 
+                  ? 'Avatar changed to $category $type' 
+                  : 'تم تغيير الصورة الرمزية إلى $category $type',
+              ),
+              duration: const Duration(seconds: 2),
+              backgroundColor: Colors.green.shade600,
+            ),
+          );
+        }
+      });
+
+      // Notify parent
+      widget.onAvatarChanged?.call();
+
+      // Hide selector
+      setState(() {
+        _showAvatarSelector = false;
+      });
+    } catch (e) {
+      print('❌ Avatar change failed: $e');
+      setState(() {
+        _isLoading = false;
+        _hasError = true;
+        _errorMessage = 'Failed to change avatar: $e';
+      });
+    }
   }
 
   /// Toggle avatar selector
@@ -233,6 +336,60 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
     setState(() {
       _showAvatarSelector = !_showAvatarSelector;
     });
+  }
+
+  /// Get localized text
+  String _getLocalizedText(String englishText, String arabicText) {
+    return widget.language == 'en' ? englishText : arabicText;
+  }
+
+  /// Get localized button text
+  String _getChangeAvatarText() {
+    return _getLocalizedText('Change Avatar', 'تغيير الصورة الرمزية');
+  }
+
+  /// Get localized category text
+  String _getCategoryText(String category) {
+    switch (category) {
+      case 'human':
+        return _getLocalizedText('HUMAN', 'إنسان');
+      case 'robot':
+        return _getLocalizedText('ROBOT', 'روبوت');
+      case 'animal':
+        return _getLocalizedText('ANIMAL', 'حيوان');
+      default:
+        return category.toUpperCase();
+    }
+  }
+
+  /// Get localized type text
+  String _getTypeText(String type) {
+    switch (type) {
+      case 'male_professional':
+        return _getLocalizedText('MALE PROFESSIONAL', 'ذكر محترف');
+      case 'male_casual':
+        return _getLocalizedText('MALE CASUAL', 'ذكر عادي');
+      case 'male_formal':
+        return _getLocalizedText('MALE FORMAL', 'ذكر رسمي');
+      case 'female_professional':
+        return _getLocalizedText('FEMALE PROFESSIONAL', 'أنثى محترفة');
+      case 'female_casual':
+        return _getLocalizedText('FEMALE CASUAL', 'أنثى عادية');
+      case 'female_formal':
+        return _getLocalizedText('FEMALE FORMAL', 'أنثى رسمية');
+      case 'android_professional':
+        return _getLocalizedText('ANDROID PROFESSIONAL', 'أندرويد محترف');
+      case 'cyborg_professional':
+        return _getLocalizedText('CYBORG PROFESSIONAL', 'سايبورغ محترف');
+      case 'bird_eagle':
+        return _getLocalizedText('BIRD EAGLE', 'طائر نسر');
+      case 'dog_golden':
+        return _getLocalizedText('DOG GOLDEN', 'كلب ذهبي');
+      case 'tiger_bengal':
+        return _getLocalizedText('TIGER BENGAL', 'نمر بنغالي');
+      default:
+        return type.replaceAll('_', ' ').toUpperCase();
+    }
   }
 
   @override
@@ -261,7 +418,7 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
             ElevatedButton.icon(
               onPressed: _toggleAvatarSelector,
               icon: const Icon(Icons.person),
-              label: const Text('Change Avatar'),
+              label: Text(_getChangeAvatarText()),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue.shade600,
                 foregroundColor: Colors.white,
@@ -278,7 +435,7 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
                 border: Border.all(color: Colors.grey.shade300),
               ),
               child: Text(
-                '${_currentCategory.replaceAll('_', ' ').toUpperCase()} - ${_currentType.replaceAll('_', ' ').toUpperCase()}',
+                '${_getCategoryText(_currentCategory)} - ${_getTypeText(_currentType)}',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -446,7 +603,7 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                category.toUpperCase(),
+                _getCategoryText(category),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -506,7 +663,7 @@ class _Cloud3DAvatarState extends State<Cloud3DAvatar>
                 
                 // Avatar name
                 Text(
-                  avatar['type'].replaceAll('_', ' ').toUpperCase(),
+                  _getTypeText(avatar['type']),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 10,

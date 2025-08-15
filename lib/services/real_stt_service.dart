@@ -1,32 +1,40 @@
-import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:flutter/material.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// Real STT Service with Google Meet-style permission handling
 class RealSTTService {
-  static final RealSTTService _instance = RealSTTService._internal();
-  factory RealSTTService() => _instance;
-  RealSTTService._internal();
-
-  // STT instance
-  final stt.SpeechToText _speech = stt.SpeechToText();
-  
-  // State management
+  final SpeechToText _speechToText = SpeechToText();
   bool _isInitialized = false;
-  bool _isListening = false;
   String _currentLanguage = 'en';
-  
-  // Supported languages
-  static const Map<String, String> supportedLanguages = {
-    'en': 'en_US',
-    'ar': 'ar_SA',
-  };
 
   /// Initialize the STT service
   Future<bool> initialize() async {
     try {
       print('🎤 Initializing Real STT Service...');
       
-      // Initialize STT
-      final available = await _speech.initialize(
+      // Check microphone permission first
+      final micPermission = await Permission.microphone.status;
+      print('🎤 Microphone permission status: $micPermission');
+      
+      if (micPermission.isDenied) {
+        print('🎤 Requesting microphone permission...');
+        final result = await Permission.microphone.request();
+        print('🎤 Permission request result: $result');
+        
+        if (result.isDenied || result.isPermanentlyDenied) {
+          print('❌ Microphone permission denied');
+          return false;
+        }
+      }
+      
+      if (micPermission.isPermanentlyDenied) {
+        print('❌ Microphone permission permanently denied');
+        return false;
+      }
+      
+      // Initialize speech to text
+      final available = await _speechToText.initialize(
         onError: (error) {
           print('❌ STT Error: ${error.errorMsg}');
         },
@@ -49,34 +57,23 @@ class RealSTTService {
     }
   }
 
-  /// Set language for STT
-  Future<bool> setLanguage(String languageCode) async {
+  /// Check if microphone permission is granted
+  Future<bool> hasMicrophonePermission() async {
     try {
-      if (!_isInitialized) {
-        print('❌ STT not initialized');
-        return false;
-      }
-      
-      final locale = supportedLanguages[languageCode];
-      if (locale == null) {
-        print('❌ Unsupported language: $languageCode');
-        return false;
-      }
-      
-      _currentLanguage = languageCode;
-      print('🌍 STT language set to: $languageCode ($locale)');
-      return true;
+      final status = await Permission.microphone.status;
+      print('🎤 Current microphone permission: $status');
+      return status.isGranted;
     } catch (e) {
-      print('❌ Failed to set language: $e');
+      print('❌ Error checking permission: $e');
       return false;
     }
   }
 
-  /// Start listening for speech
+  /// Start listening with proper permission check
   Future<bool> startListening({
-    required Function(String text) onResult,
-    required Function(String text) onFinalResult,
-    required Function() onListeningComplete,
+    required Function(String) onResult,
+    required Function(String) onFinalResult,
+    required VoidCallback onListeningComplete,
   }) async {
     try {
       if (!_isInitialized) {
@@ -84,40 +81,35 @@ class RealSTTService {
         return false;
       }
       
-      if (_isListening) {
-        print('⚠️ Already listening');
+      // Double-check permission before starting
+      if (!await hasMicrophonePermission()) {
+        print('❌ No microphone permission');
         return false;
       }
       
       print('🎤 Starting real STT listening...');
       
-      final success = await _speech.listen(
+      final success = await _speechToText.listen(
         onResult: (result) {
           if (result.finalResult) {
             print('🎤 Final result: ${result.recognizedWords}');
             onFinalResult(result.recognizedWords);
-            _isListening = false;
-            onListeningComplete();
           } else {
             print('🎤 Partial result: ${result.recognizedWords}');
             onResult(result.recognizedWords);
           }
         },
-        localeId: supportedLanguages[_currentLanguage],
-        listenMode: stt.ListenMode.confirmation,
-        pauseFor: const Duration(seconds: 3),
+        localeId: _currentLanguage == 'en' ? 'en_US' : 'ar_SA',
+        listenMode: ListenMode.confirmation,
         partialResults: true,
-        onSoundLevelChange: (level) {
-          // Optional: Handle sound level changes
-        },
+        onDevice: false,
       );
       
       if (success) {
-        _isListening = true;
         print('✅ Real STT listening started');
         return true;
       } else {
-        print('❌ Failed to start STT listening');
+        print('❌ Failed to start listening');
         return false;
       }
     } catch (e) {
@@ -127,47 +119,28 @@ class RealSTTService {
   }
 
   /// Stop listening
-  Future<bool> stopListening() async {
+  Future<void> stopListening() async {
     try {
-      if (!_isListening) {
-        print('⚠️ Not currently listening');
-        return false;
-      }
-      
-      print('⏹️ Stopping real STT listening...');
-      await _speech.stop();
-      _isListening = false;
+      await _speechToText.stop();
       print('✅ Real STT listening stopped');
-      return true;
     } catch (e) {
       print('❌ Stop listening failed: $e');
-      return false;
     }
   }
 
-  /// Check if currently listening
-  bool get isListening => _isListening;
-
-  /// Check if service is initialized
-  bool get isInitialized => _isInitialized;
-
-  /// Get current language
-  String get currentLanguage => _currentLanguage;
-
-  /// Get supported languages
-  Map<String, String> get supportedLanguagesMap => supportedLanguages;
+  /// Set language
+  Future<void> setLanguage(String language) async {
+    _currentLanguage = language;
+    print('🌍 STT language set to: $language');
+  }
 
   /// Dispose resources
   void dispose() {
     try {
-      if (_isListening) {
-        _speech.stop();
-      }
-      _isListening = false;
-      _isInitialized = false;
-      print('🗑️ Real STT Service disposed');
+      _speechToText.cancel();
+      print('✅ Real STT Service disposed');
     } catch (e) {
-      print('❌ Dispose failed: $e');
+      print('⚠️ Dispose warning: $e');
     }
   }
 } 
