@@ -28,6 +28,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        
+        // Enable Filament 3D rendering
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
     }
 
     buildTypes {
@@ -37,6 +42,23 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+    
+    // Enable native code debugging
+    ndkVersion = "27.0.12077973"
+}
+
+dependencies {
+    // Filament 3D Engine
+    implementation("com.google.android.filament:filament-android:1.45.0")
+    implementation("com.google.android.filament:filament-utils-android:1.45.0")
+    implementation("com.google.android.filament:gltfio-android:1.45.0")
+    
+    // Kotlin coroutines for async operations
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    
+    // Android support libraries
+    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.appcompat:appcompat:1.6.1")
 }
 
 flutter {

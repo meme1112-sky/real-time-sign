@@ -12,31 +12,41 @@ class SimulatedSTTService {
   Timer? _listeningTimer;
   Timer? _recognitionTimer;
   
-  // Demo phrases for different languages
+  // Demo phrases for different languages - More realistic and varied
   static const Map<String, List<String>> _demoPhrases = {
     'en': [
-      'Hello, how are you?',
-      'Good morning everyone',
-      'Thank you very much',
-      'Have a nice day',
-      'What is your name?',
-      'I love sign language',
-      'Please help me',
-      'Goodbye, see you later',
-      'How is the weather?',
-      'Nice to meet you',
+      'Hello, how are you today?',
+      'Good morning everyone, welcome to our meeting',
+      'Thank you very much for your help',
+      'Have a wonderful and productive day ahead',
+      'What is your name and where are you from?',
+      'I absolutely love learning sign language',
+      'Please help me understand this better',
+      'Goodbye for now, see you again soon',
+      'How is the weather looking today?',
+      'Nice to meet you, pleasure to make your acquaintance',
+      'Could you please repeat that slowly?',
+      'I am very excited about this project',
+      'The weather is absolutely beautiful today',
+      'Thank you for taking the time to help me',
+      'Have you had your lunch yet today?',
     ],
     'ar': [
-      'مرحبا، كيف حالك؟',
-      'صباح الخير للجميع',
-      'شكرا جزيلا لك',
-      'أتمنى لك يوما سعيدا',
-      'ما اسمك؟',
-      'أحب لغة الإشارة',
-      'من فضلك ساعدني',
-      'وداعا، أراك لاحقا',
-      'كيف الطقس؟',
-      'تشرفت بمقابلتك',
+      'مرحبا، كيف حالك اليوم؟',
+      'صباح الخير للجميع، أهلا وسهلا بكم في اجتماعنا',
+      'شكرا جزيلا لك على مساعدتك',
+      'أتمنى لك يوما رائعا ومثمرا',
+      'ما اسمك ومن أين أنت؟',
+      'أحب تعلم لغة الإشارة كثيرا',
+      'من فضلك ساعدني على فهم هذا بشكل أفضل',
+      'وداعا الآن، أراك مرة أخرى قريبا',
+      'كيف يبدو الطقس اليوم؟',
+      'تشرفت بمقابلتك، سررت بلقائك',
+      'هل يمكنك تكرار ذلك ببطء من فضلك؟',
+      'أنا متحمس جدا لهذا المشروع',
+      'الطقس جميل جدا اليوم',
+      'شكرا لك على أخذ الوقت لمساعدتي',
+      'هل تناولت وجبة الغداء اليوم؟',
     ],
   };
 
@@ -76,32 +86,130 @@ class SimulatedSTTService {
     _isListening = true;
     onListeningStarted?.call();
     
-    // Simulate listening with partial results
-    _listeningTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) {
-      if (!_isListening) {
-        timer.cancel();
-        return;
-      }
-      
-      // Generate partial results
-      final phrase = _getRandomPhrase();
-      final partialLength = Random().nextInt(phrase.length) + 1;
-      final partialText = phrase.substring(0, partialLength);
-      
-      onPartialResult?.call(partialText);
-    });
-    
-    // Simulate final recognition after 2-4 seconds
-    final recognitionDelay = Duration(milliseconds: 2000 + Random().nextInt(2000));
-    _recognitionTimer = Timer(recognitionDelay, () {
-      _stopListening();
-      final finalPhrase = _getRandomPhrase();
-      onFinalResult?.call(finalPhrase);
-    });
+    // Use natural speech patterns for more realistic simulation
+    if (Random().nextBool()) {
+      _simulateNaturalSpeechPatterns();
+    } else {
+      _simulateRealisticSpeechRecognition();
+    }
     
     return true;
   }
-
+  
+  /// Simulate realistic human speech recognition
+  void _simulateRealisticSpeechRecognition() {
+    final phrase = _getRandomPhrase();
+    final words = phrase.split(' ');
+    
+    print('🎤 Simulating realistic speech: "$phrase"');
+    
+    // Start with empty partial result
+    onPartialResult?.call('');
+    
+    // Simulate gradual word recognition with realistic timing
+    int currentWordIndex = 0;
+    
+    Timer.periodic(const Duration(milliseconds: 800), (timer) {
+      if (!_isListening || currentWordIndex >= words.length) {
+        timer.cancel();
+        
+        if (_isListening) {
+          // Complete the phrase
+          final finalText = words.join(' ');
+          print('✅ Final recognition: "$finalText"');
+          onFinalResult?.call(finalText);
+          _stopListening();
+        }
+        return;
+      }
+      
+      // Add next word to partial result
+      final partialWords = words.take(currentWordIndex + 1);
+      final partialText = partialWords.join(' ');
+      
+      print('📝 Partial recognition: "$partialText"');
+      onPartialResult?.call(partialText);
+      
+      currentWordIndex++;
+      
+      // Add natural pause between words (human-like)
+      if (currentWordIndex < words.length) {
+        // Pause before next word (simulate thinking/breathing)
+        Timer(const Duration(milliseconds: 400), () {
+          if (_isListening) {
+            // Continue with next word
+          }
+        });
+      }
+    });
+  }
+  
+  /// Simulate natural speech patterns with realistic behavior
+  void _simulateNaturalSpeechPatterns() {
+    final phrase = _getRandomPhrase();
+    final words = phrase.split(' ');
+    
+    print('🎤 Simulating natural speech patterns: "$phrase"');
+    
+    // Start with empty partial result
+    onPartialResult?.call('');
+    
+    int currentWordIndex = 0;
+    bool isThinking = false;
+    
+    Timer.periodic(const Duration(milliseconds: 1000), (timer) {
+      if (!_isListening || currentWordIndex >= words.length) {
+        timer.cancel();
+        
+        if (_isListening) {
+          final finalText = words.join(' ');
+          print('✅ Final recognition: "$finalText"');
+          onFinalResult?.call(finalText);
+          _stopListening();
+        }
+        return;
+      }
+      
+      // Simulate thinking pause occasionally (like humans do)
+      if (Random().nextInt(10) < 3 && currentWordIndex > 0) {
+        isThinking = true;
+        print('🤔 Thinking pause...');
+        
+        Timer(const Duration(milliseconds: 1200), () {
+          if (_isListening) {
+            isThinking = false;
+            _continueWordRecognition(timer, words, currentWordIndex);
+          }
+        });
+        return;
+      }
+      
+      _continueWordRecognition(timer, words, currentWordIndex);
+    });
+  }
+  
+  /// Continue word recognition after thinking pause
+  void _continueWordRecognition(Timer timer, List<String> words, int currentWordIndex) {
+    if (!_isListening) return;
+    
+    final partialWords = words.take(currentWordIndex + 1);
+    final partialText = partialWords.join(' ');
+    
+    print('📝 Partial recognition: "$partialText"');
+    onPartialResult?.call(partialText);
+    
+    currentWordIndex++;
+    
+    // Natural pause between words
+    if (currentWordIndex < words.length) {
+      Timer(const Duration(milliseconds: 600), () {
+        if (_isListening) {
+          // Continue with next word
+        }
+      });
+    }
+  }
+  
   /// Stop listening
   Future<bool> stopListening() async {
     if (!_isListening) return false;
@@ -129,24 +237,38 @@ class SimulatedSTTService {
     return phrases[Random().nextInt(phrases.length)];
   }
 
-  /// Simulate a specific phrase (for demo purposes)
+  /// Simulate a specific phrase (for demo purposes) - More realistic
   void simulatePhrase(String phrase) {
     if (!_isInitialized) return;
     
-    // Simulate partial results
+    print('🎤 Simulating specific phrase: "$phrase"');
+    
+    // Simulate partial results with realistic timing
     final words = phrase.split(' ');
     int currentIndex = 0;
     
-    Timer.periodic(const Duration(milliseconds: 300), (timer) {
+    // Start with empty partial
+    onPartialResult?.call('');
+    
+    Timer.periodic(const Duration(milliseconds: 1000), (timer) {
       if (currentIndex >= words.length) {
         timer.cancel();
+        print('✅ Final recognition: "$phrase"');
         onFinalResult?.call(phrase);
         return;
       }
       
       final partialText = words.take(currentIndex + 1).join(' ');
+      print('📝 Partial recognition: "$partialText"');
       onPartialResult?.call(partialText);
       currentIndex++;
+      
+      // Add natural pause between words
+      if (currentIndex < words.length) {
+        Timer(const Duration(milliseconds: 600), () {
+          // Continue with next word
+        });
+      }
     });
   }
 
